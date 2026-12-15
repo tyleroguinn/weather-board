@@ -7,6 +7,7 @@ The local weather on a split-flap board, like a station departures sign. Only th
 - **Platforms:** save up to six towns, reorder them, and swipe the board left or right to move between them. They're kept only in your own browser.
 - **At a glance:** when rain starts or stops, warmer or colder than yesterday, sunset or sunrise countdown, air quality and UV, what to take, and the moon after dark, when the board also switches to a night look.
 - **App:** add it to your Home Screen to open it full screen; it opens offline with the last weather it had. Keep screen on turns it into a station display where the browser supports it.
+- **Fits the screen:** one narrow panel on a phone held upright, one wider panel on a tablet, and two panels side by side on a laptop or a phone turned sideways.
 - **Choices:** °F or °C, a Share button, and a flap sound that starts on, with a "Tap to board" screen so the first flips are heard (phones block sound before a tap). Reduced motion swaps flips for plain changes.
 - On a keyboard: Enter opens a row, the arrow keys move, Escape goes back, and the number keys pick a platform.
 

@@ -51,6 +51,7 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 14px;bord
 footer a{color:var(--ink)}footer{color:var(--soft);font-size:14px;padding-bottom:max(28px,env(safe-area-inset-bottom));max-width:none}
 footer p{max-width:70ch;margin:8px 0}footer .about{font-weight:800;font-size:22px;color:var(--ink);margin:28px 0 4px}footer .intro{color:var(--ink);font-size:16px}
 .tapgo{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;border:0;border-radius:16px;background:transparent;color:transparent;font-size:1px;cursor:pointer}.tapgo:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
+[data-split='1'] main.band{max-width:min(1560px,100%)}
 </style>
 </head>
 <body>
@@ -97,9 +98,13 @@ const placeNow=off=>new Date(Date.now()+(off||0)*1000).toISOString().slice(0,16)
 const untilOf=(a,off)=>{const ms=Date.parse(a.end);if(!a.end||!isFinite(ms))return'';const l=new Date(ms+(off||0)*1000).toISOString().slice(0,16);return(l.slice(0,10)===placeNow(off).slice(0,10)?'':DAYS[new Date(l.slice(0,10)+'T12:00').getDay()].slice(0,3)+' ')+hl(l)};
 const shortEv=(ev,n)=>{let s=up(ev);for(const[a,b]of[['WEATHER','WX'],['ADVISORY','ADVSY'],['STATEMENT','STMT'],['WARNING','WARN'],['SPECIAL','SPCL'],['HAZARDOUS','HAZ']]){if(s.length<=n)break;s=s.replace(a,b)}return s.slice(0,n).trim()};
 const view=()=>{if(!rec||!rec.d)return null;const d=rec.d,loc=placeNow(d.off);return{...d,alerts:(d.alerts||[]).filter(a=>!a.end||Date.parse(a.end)>Date.now()),hours:d.hours.filter(h=>h.iso>loc).slice(0,12),days:d.days.filter(x=>x.date>=loc.slice(0,10)).slice(0,5)}};
-const wide=()=>cv.clientWidth>=620;
+// Screen fit: phones in portrait get one 20-wide panel, tablets one 38-wide panel,
+// and landscape screens two panels side by side (now on the left, hours and days on the right).
+let PW=20,split=false;
+const wantSplit=()=>{const vw=window.innerWidth||0,vh=window.innerHeight||0;return vw>=640&&vw>vh*1.15};
+const wide=()=>PW>=38;
 const status=()=>{if(busy)return'LOOKING IT UP...';if(!rec)return'';const a=new Date(rec.at);const same=a.toDateString()===new Date().toDateString();const t=(same?'':['SUN','MON','TUE','WED','THU','FRI','SAT'][a.getDay()]+' ')+clk(a);
- if(navigator.onLine===false)return(wide()?'OFFLINE · SHOWING ':'OFFLINE · ')+t;const m=Math.round((Date.now()-rec.at)/60000);if(m>=20)return m<120?'UPDATED '+m+' MIN AGO':'UPDATED '+t;return'UPDATED '+t};
+ if(navigator.onLine===false)return(cols>=38?'OFFLINE · SHOWING ':'OFFLINE · ')+t;const m=Math.round((Date.now()-rec.at)/60000);if(m>=20)return m<120?'UPDATED '+m+' MIN AGO':'UPDATED '+t;return'UPDATED '+t};
 const staleCol=()=>busy||navigator.onLine===false||(rec&&Date.now()-rec.at>=20*60e3)?1:0;
 const platOf=t=>plats.findIndex(x=>key(x)===key(t));
 const PRE=/RAIN|SHOWER|DRIZZ|STORM|SNOW|FLURR|SLEET/;
@@ -124,7 +129,7 @@ const bring=(v,w)=>{const F=v.unit==='F',n=v.now,H=v.hours,f=n.feels??n.temp,it=
  if(v.air&&v.air.uv>=6)it.push('SUNSCREEN');
  if(!it.length)return'NOTHING EXTRA TO TAKE';let s='TAKE '+it[0];for(const x of it.slice(1)){if((s+' · '+x).length<=cols)s+=' · '+x}return s};
 // Builds the board as lines of text. Returns rows without padding; apply() sizes the board to fit.
-const layout=()=>{const L=[],tg=[],w=wide(),v=view(),u=v?v.unit:'F',ws=u==='C'?'KM/H':'MPH';
+const layout1=()=>{const L=[],tg=[],w=wide(),v=view(),u=v?v.unit:'F',ws=u==='C'?'KM/H':'MPH';
  const push=(s,c=0,t=null)=>{L.push([pad(s,cols),c]);tg.push(t)};
  const name=v?v.place:up(town);const pi=platOf(town);
  push(pad(name,cols-9)+' '+clk(v?new Date(Date.now()+(v.off||0)*1000+new Date().getTimezoneOffset()*60000):new Date()).padStart(8));
@@ -165,14 +170,29 @@ const layout=()=>{const L=[],tg=[],w=wide(),v=view(),u=v?v.unit:'F',ws=u==='C'?'
   v.days.forEach((d,i)=>{tlist.push({k:'d',i});const c=WET.test(d.cond)?1:0;const hl=T(d.hi)+'/'+T(d.lo);push(w?two(pad(d.name,10)+pad(hl,9)+d.cond,P(d.rain)):pad(d.name.slice(0,3),4)+pad(hl,9)+(SHORT[d.cond]||d.cond),c,tlist.length-1)});
   targets=tlist}
  return{L,tg,v}};
+const layout=()=>{if(!split)return layout1();
+ const full=cols,o=openT;let m,d=null;cols=PW;
+ try{openT=-1;m=layout1();openT=o;if(o>=0&&targets[o])d=layout1()}finally{cols=full;openT=o}
+ const L=m.L,h=L[0][0],name=h.slice(0,PW-9).trim(),clock=h.slice(PW-8).trim();
+ const ix=L.findIndex(x=>x[0].startsWith('NEXT 12 HOURS'));
+ let left,ltg,right=[],rtg=[];
+ if(ix<0){left=L.slice(1);ltg=m.tg.slice(1)}
+ else{let e=ix;while(e>1&&!L[e-1][0].trim())e--;left=L.slice(1,e);ltg=m.tg.slice(1,e);right=L.slice(ix);rtg=m.tg.slice(ix)}
+ if(d){left=d.L.slice(1);ltg=d.tg.slice(1)}
+ const out=[[pad(name,cols-9)+' '+clock.padStart(8),0]],tg=[null],n=Math.max(left.length,right.length);
+ for(let k=0;k<n;k++){const a=left[k]||[pad('',PW),0],b=right[k]||[pad('',PW),0];
+  out.push([pad(a[0],PW)+'  '+pad(b[0],PW),Array.from({length:cols},(_,i)=>i<PW?a[1]:i<PW+2?0:b[1])]);
+  const lt=ltg[k]??null,rt=rtg[k]??null;tg.push(lt==null&&rt==null?null:{l:lt,r:rt})}
+ return{L:out,tg,v:m.v}};
 let tg=[],mainNeed=0;
 const buildAtlas=()=>{const a=document.createElement('canvas');const tw=Math.ceil(cw*dpr),th=Math.ceil(chh*dpr);a.width=tw*CH.length;a.height=th*COLORS.length;const g=a.getContext('2d');
  g.textAlign='center';g.textBaseline='middle';g.font=`700 ${Math.round(chh*dpr*.66)}px "Overpass Mono",ui-monospace,monospace`;
  for(let ci=0;ci<COLORS.length;ci++)for(let i=0;i<CH.length;i++){const x=i*tw,y=ci*th;g.fillStyle=FLAP;g.beginPath();if(g.roundRect)g.roundRect(x+1,y+1,tw-2,th-2,Math.max(2,tw*.12));else g.rect(x+1,y+1,tw-2,th-2);g.fill();g.fillStyle=COLORS[ci];g.fillText(CH[i],x+tw/2,y+th*.54);g.fillStyle='#0b1117';g.fillRect(x+1,y+th/2-Math.max(1,dpr*.6),tw-2,Math.max(1,dpr*1.1))}
  atlas={c:a,tw,th}};
-const MINL=()=>wide()?18:20;
+const MINL=()=>split?15:wide()?18:20;
 const setLines=n=>{lines=n;cv.height=Math.round(lines*chh*dpr);cv.style.height=(lines*chh)+'px';cells=Array.from({length:lines*cols},()=>({cur:0,tgt:0,col:0,left:0,next:0,ph:1}))};
-const size=()=>{dpr=Math.min(3,devicePixelRatio||1);const w=cv.clientWidth||360;cols=wide()?38:20;cw=w/cols;chh=cw*1.42;
+const size=()=>{dpr=Math.min(3,devicePixelRatio||1);split=wantSplit();document.documentElement.dataset.split=split?'1':'';const w=cv.clientWidth||360;
+ if(split){PW=w/78>=14?38:20;cols=PW*2+2}else{PW=w>=620?38:20;cols=PW}cw=w/cols;chh=cw*1.42;
  cv.width=Math.round(w*dpr);buildAtlas();mainNeed=0;setLines(MINL());apply(true);first=false};
 const srTable=v=>{const b=$('srb');b.textContent='';if(!v)return;const row=a=>{const tr=document.createElement('tr');for(const x of a){const td=document.createElement('td');td.textContent=x;tr.appendChild(td)}b.appendChild(tr)};
  if(v.ax==='us')row(['Alerts','','weather alerts cover the US only',''])
@@ -193,7 +213,7 @@ const apply=instant=>{if(!cols)return;
  while(r.L.length<lines-1){r.L.push([pad('',cols),0]);tg.push(null)}
  if(phase===2){r.L.push([pad(status(),cols),staleCol()]);tg.push('r')}else{r.L.push([pad('',cols),0]);tg.push(null)}
  const now=performance.now();let changed=0;
- r.L.forEach(([s,col],ln)=>{for(let i=0;i<cols;i++){const c=cells[ln*cols+i];let t=CH.indexOf(s[i]||' ');if(t<0)t=0;if(t!==c.tgt||col!==c.col){c.tgt=t;c.col=col;changed++;if(instant||rm.matches){c.cur=t;c.left=0}else if(grand){c.left=8+Math.floor(Math.random()*9);c.step=70;c.next=now+ln*100+i*25}else{c.left=4+Math.floor(Math.random()*8);c.step=45;c.next=now+i*22+ln*35}}}});
+ r.L.forEach(([s,col],ln)=>{for(let i=0;i<cols;i++){const c=cells[ln*cols+i];let t=CH.indexOf(s[i]||' ');if(t<0)t=0;const cc=Array.isArray(col)?col[i]:col;if(t!==c.tgt||cc!==c.col){c.tgt=t;c.col=cc;changed++;if(instant||rm.matches){c.cur=t;c.left=0}else if(grand){c.left=8+Math.floor(Math.random()*9);c.step=70;c.next=now+ln*100+i*25}else{c.left=4+Math.floor(Math.random()*8);c.step=45;c.next=now+i*22+ln*35}}}});
  srTable(r.v);if(changed)kick();else draw()};
 let flips=0;
 const draw=()=>{if(!atlas)return false;flips=0;const now=performance.now();let moving=false;const{c,tw,th}=atlas;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0b1117';cx.fillRect(0,0,cv.width,cv.height);
@@ -222,7 +242,7 @@ const describe=t=>{const v=view();if(!v||!t)return'';
  if(t.k==='h'){const h=v.hours[t.i];return h?`${h.t.toLowerCase()}: ${T(h.temp)}${v.unit}, ${h.cond.toLowerCase()}, ${P(h.rain)} chance of rain, wind ${h.wind??'unknown'}.`:''}
  const d=v.days[t.i];return d?`${d.name.toLowerCase()}: ${d.cond.toLowerCase()}, high ${T(d.hi)}, low ${T(d.lo)}, ${P(d.rain)} chance of rain.${d.note?' '+d.note.toLowerCase()+'.':''}`:''};
 const open=i=>{openT=openT===i?-1:i;clearTimeout(openTimer);if(openT>=0){sayEl.textContent=describe(targets[openT]);openTimer=setTimeout(()=>{if(document.activeElement!==cv){openT=-1;apply()}},15000)}else sayEl.textContent='Back to the full board.';apply()};
-cv.addEventListener('click',e=>{if(swiped){swiped=false;return}if(openT>=0){open(openT);return}const r=cv.getBoundingClientRect();const ln=Math.floor((e.clientY-r.top)/chh);const t=tg[ln];if(t==='r'){check(town,places[key(town)]||null);return}if(t!=null)open(t)});
+cv.addEventListener('click',e=>{if(swiped){swiped=false;return}if(openT>=0){open(openT);return}const r=cv.getBoundingClientRect();const ln=Math.floor((e.clientY-r.top)/chh);let t=tg[ln];if(t&&typeof t==='object')t=(e.clientX-r.left)/cw<PW+1?t.l:t.r;if(t==='r'){check(town,places[key(town)]||null);return}if(t!=null)open(t)});
 cv.addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&plats[+e.key-1]){e.preventDefault();pick(plats[+e.key-1]);return}
  if(!targets.length)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();open(openT>=0?openT:0)}
  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=openT<0?0:Math.max(0,Math.min(targets.length-1,openT+(e.key==='ArrowDown'?1:-1)));if(n!==openT){openT=-1;open(n)}}
@@ -325,6 +345,7 @@ if(!standalone&&ios){const a=$('a2hs');a.textContent='To open the board like an 
 let deferred=null;window.addEventListener&&window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').hidden=false});
 $('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('inst').hidden=true});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener&&window.addEventListener('resize',()=>{if(wantSplit()!==split&&cols)size()});
 let lastW=0;const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(w&&Math.abs(w-lastW)>1){lastW=w;size()}});ro.observe(cv);
 setInterval(()=>{if(openT<0&&!document.hidden)apply()},15000);
 setInterval(()=>{if(!document.hidden&&Date.now()-(rec?rec.at:0)>15*60e3)check(town,places[key(town)]||null)},60e3);
