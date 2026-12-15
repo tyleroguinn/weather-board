@@ -50,7 +50,7 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 14px;bord
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer a{color:var(--ink)}footer{color:var(--soft);font-size:14px;padding-bottom:max(28px,env(safe-area-inset-bottom));max-width:none}
 footer p{max-width:70ch;margin:8px 0}
-.go{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:16px;background:transparent;color:transparent;font-size:1px;cursor:pointer}.go:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
+.tapgo{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;border:0;border-radius:16px;background:transparent;color:transparent;font-size:1px;cursor:pointer}.tapgo:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -59,7 +59,7 @@ footer p{max-width:70ch;margin:8px 0}
 <p>The local weather on a split-flap board. Use your location or search for a town, save the ones you check often as platforms, then tap an alert, an hour or a day to see it in full. Tap the bottom row of the board to refresh it.</p>
 </header>
 <main class="band">
-<div class="frame"><button class="go" id="go" type="button">Tap to board. The weather board starts with sound.</button><canvas id="board" tabindex="0" aria-describedby="live" aria-label="Weather board. Press Enter to open the first row, arrow keys to move through alerts, hours and days, Escape to go back, and number keys to switch platforms."></canvas></div>
+<div class="frame"><button class="tapgo" id="go" type="button">Tap to board. The weather board starts with sound.</button><canvas id="board" tabindex="0" aria-describedby="live" aria-label="Weather board. Press Enter to open the first row, arrow keys to move through alerts, hours and days, Escape to go back, and number keys to switch platforms."></canvas></div>
 <div class="bar"><button class="main" id="check" type="button">Check the weather now</button><button id="loc" type="button">Use my location</button><button id="save" type="button" aria-pressed="false">Save as a platform</button><button id="unit" type="button">Show °C</button><button id="share" type="button">Share</button><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="wake" type="button" aria-pressed="false" hidden>Keep screen on</button></div>
 <p id="note" role="status"></p>
 <form id="find" autocomplete="off"><div class="field"><label for="town">Town</label><input id="town" name="town" type="search" enterkeyhint="search" autocapitalize="words" spellcheck="false" placeholder="Town, state or country"></div><button type="submit">Show this town</button></form>
@@ -183,7 +183,7 @@ const srTable=v=>{const b=$('srb');b.textContent='';if(!v)return;const row=a=>{c
  row(['Now',T(v.now.temp)+v.unit+', feels '+T(v.now.feels),v.now.cond.toLowerCase(),P(v.now.rain)]);v.hours.forEach(h=>row([h.t,T(h.temp),h.cond.toLowerCase(),P(h.rain)]));v.days.forEach(d=>row([d.name.toLowerCase(),'high '+T(d.hi)+' low '+T(d.lo),d.cond.toLowerCase(),P(d.rain)]))};
 let started=false;
 const mid=(t,n)=>{const k=Math.max(0,Math.floor((n-t.length)/2));return pad(' '.repeat(k)+t,n)};
-const startLayout=()=>{const L=[],tg=[];const n=MINL()-1,at=Math.floor(n/2)-1;for(let i=0;i<n;i++){L.push([i===at-2?mid('WEATHER BOARD',cols):i===at?mid('TAP TO BOARD',cols):i===at+2?mid(sndOn()?'WITH SOUND':'',cols):pad('',cols),i===at?1:2]);tg.push(null)}return{L,tg,v:null}};
+const startLayout=()=>{const L=[],tg=[];const n=MINL()-1,at=Math.floor(n/2)-1;for(let i=0;i<n;i++){L.push([i===at-2?mid('WEATHER BOARD',cols):i===at?mid('TAP TO BOARD',cols):i===at+2?mid($('snd').getAttribute('aria-pressed')==='true'?'WITH SOUND':'',cols):pad('',cols),i===at?1:2]);tg.push(null)}return{L,tg,v:null}};
 const begin=()=>{if(started)return;started=true;const g=$('go');if(g)g.remove();if(sndOn())startAudio();apply()};
 const apply=instant=>{if(!cols)return;
  const nv=view(),si=nv&&sunInfo(nv),night=!!(si&&si.night);if(night!==isNight&&atlas){isNight=night;const P=night?NIGHTC:DAYC;COLORS=P.ink;FLAP=P.flap;buildAtlas();document.documentElement.dataset.night=night?'1':''}
