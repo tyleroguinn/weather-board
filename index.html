@@ -49,15 +49,12 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 14px;bord
 #note{margin:8px 0 0;color:var(--soft);min-height:1.5em;max-width:70ch}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer a{color:var(--ink)}footer{color:var(--soft);font-size:14px;padding-bottom:max(28px,env(safe-area-inset-bottom));max-width:none}
-footer p{max-width:70ch;margin:8px 0}
+footer p{max-width:70ch;margin:8px 0}footer .about{font-weight:800;font-size:22px;color:var(--ink);margin:28px 0 4px}footer .intro{color:var(--ink);font-size:16px}
 .tapgo{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;border:0;border-radius:16px;background:transparent;color:transparent;font-size:1px;cursor:pointer}.tapgo:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
 </style>
 </head>
 <body>
-<header class="band">
-<h1>Weather board</h1>
-<p>The local weather on a split-flap board. Use your location or search for a town, save the ones you check often as platforms, then tap an alert, an hour or a day to see it in full. Tap the bottom row of the board to refresh it.</p>
-</header>
+<header class="band"><h1 class="sr">Weather board</h1></header>
 <main class="band">
 <div class="frame"><button class="tapgo" id="go" type="button">Tap to board. The weather board starts with sound.</button><canvas id="board" tabindex="0" aria-describedby="live" aria-label="Weather board. Press Enter to open the first row, arrow keys to move through alerts, hours and days, Escape to go back, and number keys to switch platforms."></canvas></div>
 <div class="bar"><button class="main" id="check" type="button">Check the weather now</button><button id="loc" type="button">Use my location</button><button id="save" type="button" aria-pressed="false">Save as a platform</button><button id="unit" type="button">Show °C</button><button id="share" type="button">Share</button><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="wake" type="button" aria-pressed="false" hidden>Keep screen on</button></div>
@@ -70,7 +67,7 @@ footer p{max-width:70ch;margin:8px 0}
 <ul id="towns" class="chips" aria-labelledby="rh"></ul>
 <p class="sr" id="say" aria-live="polite"></p><table class="sr" id="live"><caption>Weather</caption><thead><tr><th>When</th><th>Temperature</th><th>Sky</th><th>Rain chance</th></tr></thead><tbody id="srb"></tbody></table>
 </main>
-<footer class="band"><p id="a2hs" hidden></p><p><button id="inst" type="button" hidden>Install the board as an app</button></p><p>Weather and air quality data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, refreshed every 15 minutes while the page is open. Weather alerts come from the US National Weather Service and cover the US only. Your location is only used to ask for the forecast and isn’t stored anywhere but this browser.</p><p>Sound starts on. Phones only let a page play sound after a tap, so the board waits for yours, then gets the latest weather and flips it in with sound. It uses your phone’s media volume and stays quiet if the ringer switch is off.</p></footer>
+<footer class="band"><h2 class="about">Weather board</h2><p class="intro">The local weather on a split-flap board. Use your location or search for a town, save the ones you check often as platforms, then tap an alert, an hour or a day to see it in full. Tap the bottom row of the board to refresh it.</p><p id="a2hs" hidden></p><p><button id="inst" type="button" hidden>Install the board as an app</button></p><p>Weather and air quality data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, refreshed every 15 minutes while the page is open. Weather alerts come from the US National Weather Service and cover the US only. Your location is only used to ask for the forecast and isn’t stored anywhere but this browser.</p><p>Sound starts on. Phones only let a page play sound after a tap, so the board waits for yours, then gets the latest weather and flips it in with sound. It uses your phone’s media volume and stays quiet if the ringer switch is off.</p></footer>
 <script>
 {
 const CH=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-'·°%/",DAYC={flap:'#1b232b',ink:['#eef5fa','#ffb347','#7fd3ff','#ff6b5e']},NIGHTC={flap:'#141b33',ink:['#d9def0','#f0a93e','#9fb4ff','#ff7a6b']};
