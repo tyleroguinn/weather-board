@@ -184,22 +184,24 @@ const srTable=v=>{const b=$('srb');b.textContent='';if(!v)return;const row=a=>{c
 let phase=0;// 0 waiting for the tap, 1 loading after the tap, 2 showing the weather
 const mid=(t,n)=>{const k=Math.max(0,Math.floor((n-t.length)/2));return pad(' '.repeat(k)+t,n)};
 const startLayout=()=>{const L=[],tg=[];const n=MINL()-1,at=Math.floor(n/2)-1;for(let i=0;i<n;i++){L.push([i===at-2?mid('WEATHER BOARD',cols):i===at?mid(phase?'CHECKING THE WEATHER':'TAP TO BOARD',cols):i===at+2?mid(phase?'':$('snd').getAttribute('aria-pressed')==='true'?'WITH SOUND':'',cols):pad('',cols),i===at?1:2]);tg.push(null)}return{L,tg,v:null}};
-const showBoard=()=>{if(phase===1){phase=2;apply()}};
-const begin=()=>{if(phase)return;phase=1;const g=$('go');if(g)g.remove();if(sndOn())startAudio();apply();setTimeout(()=>{if(!busy&&phase===1)check(town,places[key(town)]||null)},0);setTimeout(showBoard,12000)};
+// After the tap the board holds on CHECKING THE WEATHER for a few seconds, then rolls the weather in row by row.
+let arriveAt=0,grand=false;
+const showBoard=()=>{if(phase!==1)return;const w=arriveAt-performance.now();if(w>0){setTimeout(showBoard,w);return}phase=2;grand=true;apply();grand=false};
+const begin=()=>{if(phase)return;phase=1;arriveAt=performance.now()+3000;const g=$('go');if(g)g.remove();if(sndOn())startAudio();apply();setTimeout(()=>{if(!busy&&phase===1)check(town,places[key(town)]||null)},0);setTimeout(showBoard,12000)};
 const apply=instant=>{if(!cols)return;
  const nv=view(),si=nv&&sunInfo(nv),night=!!(si&&si.night);if(night!==isNight&&atlas){isNight=night;const P=night?NIGHTC:DAYC;COLORS=P.ink;FLAP=P.flap;buildAtlas();document.documentElement.dataset.night=night?'1':''}
  if(phase===0)instant=true;const r=phase===2?layout():startLayout();tg=r.tg;
  if(openT<0)mainNeed=r.L.length+1;const need=Math.max(MINL(),mainNeed,r.L.length+1);
- if(need!==lines){setLines(need);instant=true}
+ if(need!==lines){const old=cells,ol=lines;setLines(need);if(grand){for(let k=0;k<Math.min(ol,lines)*cols;k++)cells[k]=old[k]}else instant=true}
  while(r.L.length<lines-1){r.L.push([pad('',cols),0]);tg.push(null)}
  if(phase===2){r.L.push([pad(status(),cols),staleCol()]);tg.push('r')}else{r.L.push([pad('',cols),0]);tg.push(null)}
  const now=performance.now();let changed=0;
- r.L.forEach(([s,col],ln)=>{for(let i=0;i<cols;i++){const c=cells[ln*cols+i];let t=CH.indexOf(s[i]||' ');if(t<0)t=0;if(t!==c.tgt||col!==c.col){c.tgt=t;c.col=col;changed++;if(instant||rm.matches){c.cur=t;c.left=0}else{c.left=4+Math.floor(Math.random()*8);c.next=now+i*22+ln*35}}}});
+ r.L.forEach(([s,col],ln)=>{for(let i=0;i<cols;i++){const c=cells[ln*cols+i];let t=CH.indexOf(s[i]||' ');if(t<0)t=0;if(t!==c.tgt||col!==c.col){c.tgt=t;c.col=col;changed++;if(instant||rm.matches){c.cur=t;c.left=0}else if(grand){c.left=8+Math.floor(Math.random()*9);c.step=70;c.next=now+ln*100+i*25}else{c.left=4+Math.floor(Math.random()*8);c.step=45;c.next=now+i*22+ln*35}}}});
  srTable(r.v);if(changed)kick();else draw()};
 let flips=0;
 const draw=()=>{if(!atlas)return false;flips=0;const now=performance.now();let moving=false;const{c,tw,th}=atlas;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0b1117';cx.fillRect(0,0,cv.width,cv.height);
  for(let ln=0;ln<lines;ln++)for(let i=0;i<cols;i++){const k=cells[ln*cols+i];
-  if(k.left>0){moving=true;if(now>=k.next){k.left--;flips++;k.cur=k.left?1+Math.floor(Math.random()*(CH.length-1)):k.tgt;k.next=now+45;k.ph=0}}
+  if(k.left>0){moving=true;if(now>=k.next){k.left--;flips++;k.cur=k.left?1+Math.floor(Math.random()*(CH.length-1)):k.tgt;k.next=now+(k.step||45);k.ph=0}}
   if(k.ph<1){k.ph=Math.min(1,k.ph+.34);moving=true}
   const dx=Math.round(i*cw*dpr),dy=Math.round(ln*chh*dpr),sq=rm.matches?1:.35+.65*k.ph;
   cx.drawImage(c,k.cur*tw,k.col*th,tw,th,dx,dy+th*(1-sq)/2,tw,th*sq)}
@@ -289,7 +291,7 @@ const check=async(t=town,given=null)=>{if(busy||!phase)return;busy=true;$('check
   const fresh=d.alerts.filter(a=>!old.has(a.ev)).map(a=>a.ev);
   const n=d.now;sayEl.textContent=`Weather for ${p.label} updated: ${T(n.temp)}${d.unit}, ${n.cond.toLowerCase()}.`+(fresh.length?' New weather alert: '+fresh.join(', ')+'.':'')}
  catch(e){note.textContent=navigator.onLine===false?'You’re offline. The board shows the last weather it had.':'The weather service didn’t answer. Try again in a moment.'}
- finally{busy=false;$('check').disabled=false;if(phase===1)phase=2;apply()}};
+ finally{busy=false;$('check').disabled=false;apply();showBoard()}};
 const pick=t=>{t=t.trim();if(!t)return;openT=-1;if(t==='My location'){locate();return}const p=places[key(t)];const r=p&&store.get(key(p.label));if(p){town=p.label;rec=r;remember(town);chips();apply();const pi=platOf(town);if(pi>=0)sayEl.textContent='Platform '+(pi+1)+', '+town+'.'}if(!r||stale()||(upref&&r.d&&r.d.unit!==upref))check(t,p||null);else note.textContent=''};
 const locB=$('loc');
 if(!('geolocation' in navigator))locB.hidden=true;
