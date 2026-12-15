@@ -1,11 +1,17 @@
 # Weather board
 
-The local weather on a split-flap board, like a station departures sign. It shows the weather now, the next six hours and the next five days, and only the letters that change flip.
+The local weather on a split-flap board, like a station departures sign. Only the letters that change flip.
 
-- Use your location or search for any town. Until you do, it shows New York. Your choice is kept only in your own browser.
-- Tap an hour or a day to flip the board to its details. On a keyboard, Enter opens, the arrow keys move, Escape goes back.
-- Refreshes every 15 minutes while open. Optional flap sound.
+- **Departures:** the weather now, the next 12 hours and the next five days. Tap any row to flip the board to its details; tap the bottom row to refresh.
+- **Delays:** US National Weather Service alerts flip in as red rows. Outside the US the board says alerts cover the US only.
+- **Platforms:** save up to six towns, reorder them, and swipe the board left or right to move between them. They're kept only in your own browser.
+- **At a glance:** when rain starts or stops, warmer or colder than yesterday, sunset or sunrise countdown, air quality and UV, what to take, and the moon after dark, when the board also switches to a night look.
+- **App:** add it to your Home Screen to open it full screen; it opens offline with the last weather it had. Keep screen on turns it into a station display where the browser supports it.
+- **Choices:** °F or °C, a Share button, and an optional flap sound that's off until you turn it on. Reduced motion swaps flips for plain changes.
+- On a keyboard: Enter opens a row, the arrow keys move, Escape goes back, and the number keys pick a platform.
 
-Weather data by [Open-Meteo.com](https://open-meteo.com/) (no key needed). Town search uses Open-Meteo's geocoding.
+Until you search or use your location, it shows New York.
 
-It's one static `index.html` with no build step, made to run on GitHub Pages.
+Weather, air quality and town search by [Open-Meteo.com](https://open-meteo.com/) (no key needed). Alerts from the [National Weather Service](https://www.weather.gov/documentation/services-web-api).
+
+It's a static site (`index.html`, a manifest, icons and a small offline helper) with no build step, made to run on GitHub Pages.
