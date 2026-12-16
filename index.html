@@ -163,6 +163,7 @@ const layout1=()=>{const L=[],tg=[],w=wide(),v=view(),u=v?v.unit:'F',ws=u==='C'?
   else{push(two('NOW',T(n.temp)+u),2);push(n.cond,WET.test(n.cond)?1:0);push(two('FEELS '+T(n.feels),'WIND '+(n.wind??'--')+n.dir));push(two('RAIN '+P(n.rain),'HUMID '+P(n.hum)));push(rl[0],rl[1]);if(yl)push(yl)}
   const si=sunInfo(v),al=airLine(v,w);if(w){if(si||al[0])push(two(si?si.txt:'',al[0]),al[1]);if(si&&si.night)push(moon(),2)}else{if(si)push(si.txt);if(si&&si.night)push(moon(),2);if(al[0].trim())push(al[0],al[1])}
   push(bring(v,w),2);
+  {const f=n.feels??n.temp;if(f!=null&&f<(u==='F'?35:2))push(w?'BUNDLE UP: HAT · SCARF · GLOVES':'HAT · SCARF · GLOVES',2)}
   push('');push(w?two('NEXT 12 HOURS','RAIN'):'NEXT 12 HOURS',2);
   v.hours.forEach((h,i)=>{tlist.push({k:'h',i});const c=WET.test(h.cond)?1:0;push(w?two(pad(h.t,8)+T(h.temp).padStart(4)+'   '+h.cond,P(h.rain)):pad(h.t,6)+T(h.temp).padStart(4)+' '+h.cond,c,tlist.length-1)});
   if(!v.hours.length)push('CHECK AGAIN FOR MORE');
