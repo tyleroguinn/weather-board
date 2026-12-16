@@ -13,6 +13,6 @@ The local weather on a split-flap board, like a station departures sign. Only th
 
 Until you search or use your location, it shows New York.
 
-Weather, air quality and town search by [Open-Meteo.com](https://open-meteo.com/) (no key needed). Alerts from the [National Weather Service](https://www.weather.gov/documentation/services-web-api).
+Weather, air quality and town search by [Open-Meteo.com](https://open-meteo.com/) (no key needed). In the US, temperatures use NOAA’s National Blend of Models through Open-Meteo, so they line up with the Weather Service. Alerts from the [National Weather Service](https://www.weather.gov/documentation/services-web-api).
 
 It's a static site (`index.html`, a manifest, icons and a small offline helper) with no build step, made to run on GitHub Pages.
