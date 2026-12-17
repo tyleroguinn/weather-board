@@ -203,7 +203,7 @@ let phase=0;// 0 waiting for the tap, 1 loading after the tap, 2 showing the wea
 const mid=(t,n)=>{const k=Math.max(0,Math.floor((n-t.length)/2));return pad(' '.repeat(k)+t,n)};
 const startLayout=()=>{const L=[],tg=[];const n=MINL()-1,at=Math.floor(n/2)-1;for(let i=0;i<n;i++){L.push([i===at-2?mid('WEATHER BOARD',cols):i===at?mid(phase?'CHECKING THE WEATHER':'TAP TO BOARD',cols):i===at+2?mid(phase?'':$('snd').getAttribute('aria-pressed')==='true'?'WITH SOUND':'',cols):pad('',cols),i===at?1:2]);tg.push(null)}return{L,tg,v:null}};
 // After the tap the board holds on CHECKING THE WEATHER for a few seconds, then rolls the weather in row by row.
-let arriveAt=0,grand=false;
+let arriveAt=0,grand=false,wipe=false,sweep=false;
 const showBoard=()=>{if(phase!==1)return;const w=arriveAt-performance.now();if(w>0){setTimeout(showBoard,w);return}phase=2;grand=true;apply();grand=false};
 const begin=()=>{if(phase)return;phase=1;arriveAt=performance.now()+3000;const g=$('go');if(g)g.remove();if(sndOn())startAudio();apply();setTimeout(()=>{if(!busy&&phase===1)check(town,places[key(town)]||null)},0);setTimeout(showBoard,12000)};
 const apply=instant=>{if(!cols)return;
@@ -214,7 +214,7 @@ const apply=instant=>{if(!cols)return;
  while(r.L.length<lines-1){r.L.push([pad('',cols),0]);tg.push(null)}
  if(phase===2){r.L.push([pad(status(),cols),staleCol()]);tg.push('r')}else{r.L.push([pad('',cols),0]);tg.push(null)}
  const now=performance.now();let changed=0;
- r.L.forEach(([s,col],ln)=>{for(let i=0;i<cols;i++){const c=cells[ln*cols+i];let t=CH.indexOf(s[i]||' ');if(t<0)t=0;const cc=Array.isArray(col)?col[i]:col;if(t!==c.tgt||cc!==c.col){c.tgt=t;c.col=cc;changed++;if(instant||rm.matches){c.cur=t;c.left=0}else if(grand){c.left=8+Math.floor(Math.random()*9);c.step=70;c.next=now+ln*100+i*25}else{c.left=4+Math.floor(Math.random()*8);c.step=45;c.next=now+i*22+ln*35}}}});
+ r.L.forEach(([s,col],ln)=>{for(let i=0;i<cols;i++){const c=cells[ln*cols+i];let t=CH.indexOf(s[i]||' ');if(t<0)t=0;const cc=Array.isArray(col)?col[i]:col;if(sweep||t!==c.tgt||cc!==c.col){c.tgt=t;c.col=cc;changed++;if(instant||rm.matches){c.cur=t;c.left=0}else if(sweep){c.left=6+Math.floor(Math.random()*5);c.step=85;c.next=now+(ln+i)*60}else if(grand){c.left=8+Math.floor(Math.random()*9);c.step=70;c.next=now+ln*100+i*25}else{c.left=4+Math.floor(Math.random()*8);c.step=45;c.next=now+i*22+ln*35}}}});
  srTable(r.v);if(changed)kick();else draw()};
 let flips=0;
 const draw=()=>{if(!atlas)return false;flips=0;const now=performance.now();let moving=false;const{c,tw,th}=atlas;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0b1117';cx.fillRect(0,0,cv.width,cv.height);
@@ -243,7 +243,7 @@ const describe=t=>{const v=view();if(!v||!t)return'';
  if(t.k==='h'){const h=v.hours[t.i];return h?`${h.t.toLowerCase()}: ${T(h.temp)}${v.unit}, ${h.cond.toLowerCase()}, ${P(h.rain)} chance of rain, wind ${h.wind??'unknown'}.`:''}
  const d=v.days[t.i];return d?`${d.name.toLowerCase()}: ${d.cond.toLowerCase()}, high ${T(d.hi)}, low ${T(d.lo)}, ${P(d.rain)} chance of rain.${d.note?' '+d.note.toLowerCase()+'.':''}`:''};
 const open=i=>{openT=openT===i?-1:i;clearTimeout(openTimer);if(openT>=0){sayEl.textContent=describe(targets[openT]);openTimer=setTimeout(()=>{if(document.activeElement!==cv){openT=-1;apply()}},15000)}else sayEl.textContent='Back to the full board.';apply()};
-cv.addEventListener('click',e=>{if(swiped){swiped=false;return}if(openT>=0){open(openT);return}const r=cv.getBoundingClientRect();const ln=Math.floor((e.clientY-r.top)/chh);let t=tg[ln];if(t&&typeof t==='object')t=(e.clientX-r.left)/cw<PW+1?t.l:t.r;if(t==='r'){check(town,places[key(town)]||null);return}if(t!=null)open(t)});
+cv.addEventListener('click',e=>{if(swiped){swiped=false;return}if(openT>=0){open(openT);return}const r=cv.getBoundingClientRect();const ln=Math.floor((e.clientY-r.top)/chh);let t=tg[ln];if(t&&typeof t==='object')t=(e.clientX-r.left)/cw<PW+1?t.l:t.r;if(t==='r'){if(!busy)wipe=true;check(town,places[key(town)]||null);return}if(t!=null)open(t)});
 cv.addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&plats[+e.key-1]){e.preventDefault();pick(plats[+e.key-1]);return}
  if(!targets.length)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();open(openT>=0?openT:0)}
  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=openT<0?0:Math.max(0,Math.min(targets.length-1,openT+(e.key==='ArrowDown'?1:-1)));if(n!==openT){openT=-1;open(n)}}
@@ -317,7 +317,7 @@ const check=async(t=town,given=null)=>{if(busy||!phase)return;busy=true;$('check
   const fresh=d.alerts.filter(a=>!old.has(a.ev)).map(a=>a.ev);
   const n=d.now;sayEl.textContent=`Weather for ${p.label} updated: ${T(n.temp)}${d.unit}, ${n.cond.toLowerCase()}.`+(fresh.length?' New weather alert: '+fresh.join(', ')+'.':'')}
  catch(e){note.textContent=navigator.onLine===false?'You’re offline. The board shows the last weather it had.':'The weather service didn’t answer. Try again in a moment.'}
- finally{busy=false;$('check').disabled=false;apply();showBoard()}};
+ finally{busy=false;$('check').disabled=false;sweep=wipe&&phase===2;wipe=false;apply();sweep=false;showBoard()}};
 const pick=t=>{t=t.trim();if(!t)return;openT=-1;if(t==='My location'){locate();return}const p=places[key(t)];const r=p&&store.get(key(p.label));if(p){town=p.label;rec=r;remember(town);chips();apply();const pi=platOf(town);if(pi>=0)sayEl.textContent='Platform '+(pi+1)+', '+town+'.'}if(!r||stale()||(upref&&r.d&&r.d.unit!==upref))check(t,p||null);else note.textContent=''};
 const locB=$('loc');
 if(!('geolocation' in navigator))locB.hidden=true;
@@ -326,7 +326,7 @@ const locate=()=>{locB.disabled=true;note.textContent='Asking your phone where y
   const p={label:'My location',name:'My location',lat:+pos.coords.latitude.toFixed(3),lon:+pos.coords.longitude.toFixed(3),cc:reg||'US'};note.textContent='';check(p.label,p)},
  err=>{locB.disabled=false;note.textContent=err&&err.code===1?'Your browser didn’t share your location. You can allow it for this site in your settings, or type your town below.':'I couldn’t get your location just now. You can type your town below.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
 locB.addEventListener('click',locate);
-$('check').addEventListener('click',()=>check(town,places[key(town)]||null));
+$('check').addEventListener('click',()=>{if(!busy)wipe=true;check(town,places[key(town)]||null)});
 $('find').addEventListener('submit',e=>{e.preventDefault();const t=$('town').value;$('town').blur();$('town').value='';pick(t)});
 const unitB=$('unit');
 const unitLabel=()=>{const cur=rec&&rec.d?rec.d.unit:(upref||'F');unitB.textContent=cur==='F'?'Show °C':'Show °F'};
